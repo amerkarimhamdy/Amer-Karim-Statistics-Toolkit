@@ -1,0 +1,12 @@
+{
+  "name": "amer-karim-statistics-toolkit",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Statistics toolkit: mean, median, mode, quartiles, spread, outliers, correlation and the least squares line, by Amer Karim",
+  "type": "commonjs",
+  "scripts": {
+    "test": "node --test"
+  },
+  "license": "MIT",
+  "author": "Amer Karim"
+}

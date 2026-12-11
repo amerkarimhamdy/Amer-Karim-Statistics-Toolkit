@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Amer Karim — Statistics Toolkit</title>
+<style>
+:root{--ink:#13212c;--muted:#5b7085;--line:#d8e1e8;--bg:#f5f8fa;--accent:#0b6f9c;--warn:#a3231b}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif;color:var(--ink);background:var(--bg);line-height:1.6}
+header{background:var(--ink);color:#fff;padding:18px 20px}
+header h1{margin:0;font-size:1.25rem}
+header p{margin:4px 0 0;color:#b9cddc;font-size:.9rem}
+main{max-width:920px;margin:0 auto;padding:18px}
+section{background:#fff;border:1px solid var(--line);border-radius:10px;padding:16px;margin-bottom:16px}
+h2{margin:0 0 10px;font-size:1.05rem}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}
+label{display:block;font-weight:600;font-size:.88rem;margin-bottom:4px}
+input,textarea{width:100%;font:inherit;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:#fbfdfe;direction:ltr;text-align:left}
+textarea{min-height:70px;resize:vertical}
+.hint{color:var(--muted);font-size:.82rem;margin:6px 0 0}
+button{font:inherit;font-weight:600;background:var(--accent);color:#fff;border:0;border-radius:8px;padding:9px 18px;cursor:pointer}
+table{width:100%;border-collapse:collapse;font-size:.92rem;margin-top:8px}
+th,td{border-bottom:1px solid var(--line);padding:6px 4px;text-align:right}
+td.num{font-family:ui-monospace,Menlo,Consolas,monospace;direction:ltr;text-align:left}
+.err{color:var(--warn);font-weight:600}
+footer{color:var(--muted);font-size:.82rem;text-align:center;padding:8px 0 24px}
+</style>
+<header>
+  <h1>Amer Karim — Statistics Toolkit</h1>
+  <p>المتوسط والوسيط والمنوال، الأرباع والانتشار، القيم الشاذة، والارتباط وخط الانحدار</p>
+</header>
+<main>
+<section>
+  <h2>1) القيم</h2>
+  <div class="grid">
+    <div><label for="data">القيم، مفصولة بمسافة أو فاصلة</label><textarea id="data">12 15 11 14 15 13 15 22</textarea></div>
+  </div>
+  <p class="hint">الأداة تحسب كل المقاييس مرة واحدة، وتقول لك لو فيه قيمة شاذة.</p>
+  <p style="margin-top:12px"><button onclick="runSummary()">احسب</button></p>
+  <div id="sout"></div>
+</section>
+
+<section>
+  <h2>2) ارتباط مجموعتين وخط الانحدار</h2>
+  <div class="grid">
+    <div><label for="xs">قيم x</label><textarea id="xs">1 2 3 4 5</textarea></div>
+    <div><label for="ys">قيم y</label><textarea id="ys">3 5 7 9 11</textarea></div>
+    <div><label for="px">توقع عند x =</label><input id="px" value="6"></div>
+  </div>
+  <p class="hint">معامل الارتباط r بين −1 و 1، وخط الانحدار y = a + b x.</p>
+  <p style="margin-top:12px"><button onclick="runRegression()">احسب الارتباط</button></p>
+  <div id="rout"></div>
+</section>
+
+<section>
+  <h2>3) قيمة واحدة مقابل المجموعة</h2>
+  <div class="grid">
+    <div><label for="zv">القيمة</label><input id="zv" value="22"></div>
+  </div>
+  <p class="hint">درجة z تقول القيمة دي بعيدة عن المتوسط بكام انحراف معياري.</p>
+  <p style="margin-top:12px"><button onclick="runZ()">احسب z</button></p>
+  <div id="zout"></div>
+</section>
+<footer>Amer Karim · الإحصاء · التباين بالعينة يقسم على n−1، والقيم الشاذة عند 1.5 × المدى الربيعي</footer>
+</main>
+<script src="lib.js"></script>
+<script>
+function row(t, v) { return '<tr><th>' + t + '</th><td class="num">' + v + '</td></tr>'; }
+function show(id, rows) { document.getElementById(id).innerHTML = '<table>' + rows.join('') + '</table>'; }
+function fail(id, e) { document.getElementById(id).innerHTML = '<p class="err">' + e.message + '</p>'; }
+function num(x) { return x === null || x === undefined ? '-' : Number(x).toLocaleString('en-US', { maximumFractionDigits: 4 }); }
+function v(id) { return document.getElementById(id).value; }
+function parseList(text) {
+  return String(text).split(/[,\s;]+/).filter(function (s) { return s.length; });
+}
+
+function runSummary() {
+  try {
+    var data = parseList(v('data'));
+    var s = Stats.summary(data);
+    var rows = [
+      row('عدد القيم', s.count),
+      row('المتوسط', num(s.mean)),
+      row('الوسيط', num(s.median)),
+      row('المنوال', s.mode.noMode ? 'مفيش منوال (كل القيم مختلفة)' : s.mode.modes.join('، ') + ' (تكرر ' + s.mode.frequency + ' مرات)'),
+      row('المدى', num(s.range)),
+      row('التباين (عينة)', num(s.variance)),
+      row('الانحراف المعياري (عينة)', num(s.sd))
+    ];
+    if (s.quartiles) {
+      rows.push(row('الربع الأول Q1', num(s.quartiles.q1)));
+      rows.push(row('الربع الثاني Q2', num(s.quartiles.q2)));
+      rows.push(row('الربع الثالث Q3', num(s.quartiles.q3)));
+      rows.push(row('المدى الربيعي IQR', num(s.quartiles.iqr)));
+      var out = Stats.outliers(data);
+      rows.push(row('حدود القيم الشاذة', num(out.low) + ' إلى ' + num(out.high)));
+      rows.push(row('القيم الشاذة', out.values.length ? out.values.join('، ') : 'مفيش'));
+    }
+    show('sout', rows);
+  } catch (e) { fail('sout', e); }
+}
+
+function runRegression() {
+  try {
+    var xs = parseList(v('xs')), ys = parseList(v('ys'));
+    var r = Stats.correlation(xs, ys);
+    var line = Stats.regression(xs, ys);
+    var rows = [
+      row('معامل الارتباط r', num(r)),
+      row('الميل b', num(line.slope)),
+      row('الثابت a', num(line.intercept)),
+      row('معادلة الخط', 'y = ' + num(line.intercept) + ' + ' + num(line.slope) + ' x'),
+      row('التوقع عند x = ' + v('px'), num(Stats.predict(line, v('px'))))
+    ];
+    show('rout', rows);
+  } catch (e) { fail('rout', e); }
+}
+
+function runZ() {
+  try {
+    var data = parseList(v('data'));
+    show('zout', [row('درجة z', num(Stats.zScore(v('zv'), data))), row('المتوسط', num(Stats.mean(data))), row('الانحراف المعياري', num(Stats.standardDeviation(data)))]);
+  } catch (e) { fail('zout', e); }
+}
+
+runSummary();
+</script>
+</html>
